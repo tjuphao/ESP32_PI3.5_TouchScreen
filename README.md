@@ -55,6 +55,12 @@ The pins are numbered in pairs, as on the Raspberry Pi: odd numbers in one row a
 
 ● pins are in the wiring table, ○ pins are not used. One 5V pin and one GND pin are enough.
 
+### Wiring diagram
+
+![Wiring diagram: each PiTFT header pin from the wiring table connected to its Node32s pin](documents/wiring_diagram.svg)
+
+The 5V, 3.3V and GND wires have the same colors as in the photo above. Find the pins on the Node32s by their printed labels.
+
 ### Why these pins
 
 - GPIO 18, 19 and 23 are the ESP32's default VSPI pins, so the standard Arduino `SPI` object works without changes.

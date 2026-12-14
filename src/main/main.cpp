@@ -1,6 +1,13 @@
 /*******************************************************/
 /* Revision Date       Author   Description            */
 /* 0.1      2026-12-13 tjuphao  Initial implementation */
+/* 0.2      2026-12-13 tjuphao  Show chip information  */
+/* 0.3      2026-12-13 tjuphao  Move chip info to file */
+/* 0.4      2026-12-13 tjuphao  Update include path    */
+/* 0.5      2026-12-13 tjuphao  Connect to WiFi        */
+/* 0.6      2026-12-13 tjuphao  Show WiFi status       */
+/* 0.7      2026-12-13 tjuphao  Add touchscreen test   */
+/* 0.8      2026-12-13 tjuphao  Return from touch test */
 /*******************************************************/
 
 #include <Arduino.h>
@@ -8,29 +15,28 @@
 #include <Adafruit_HX8357.h>
 #include <SPI.h>
 
+#include "system/chip_information.h"
+#include "touch/touch_test.h"
+#include "wifi/wifi_connection.h"
+#include "wifi/wifi_status.h"
 #include "main_const.h"
 
 // Hardware SPI. The pins are set in setup().
 Adafruit_HX8357 tft = Adafruit_HX8357( &SPI, TFT_CS, TFT_DC, TFT_RST );
 
-// Prints text in the center of the screen.
-void printCentered( const char *text, uint8_t size, uint16_t color )
+// Draws the start screen: chip information, touch test hint and WiFi status.
+void drawStartScreen()
 {
-	int16_t x1, y1;
-	uint16_t w, h;
-
-	tft.setTextSize( size );
-	tft.setTextColor( color );
-	tft.getTextBounds( text, 0, 0, &x1, &y1, &w, &h );
-	tft.setCursor( ( tft.width() - w ) / 2, ( tft.height() - h ) / 2 );
-	tft.print( text );
+	printChipInfo( tft );
+	drawTouchTestHint( tft );
+	drawWifiStatus( tft, true );
 }
 
 void setup()
 {
 	Serial.begin( SERIAL_SPEED );
 
-	// The touch controller is not used yet. Keep it off the shared SPI bus.
+	// Keep the touch controller off the shared SPI bus while the display starts.
 	pinMode( TOUCH_CS, OUTPUT );
 	digitalWrite( TOUCH_CS, HIGH );
 
@@ -38,12 +44,23 @@ void setup()
 	tft.begin( TFT_SPI_SPEED_HZ );
 	tft.setRotation( TFT_ROTATION );
 
-	tft.fillScreen( HX8357_BLACK );
-	printCentered( HELLO_TEXT, HELLO_TEXT_SIZE, HX8357_WHITE );
-
-	Serial.println( HELLO_TEXT );
+	beginTouchTest();
+	drawStartScreen();
+	connectWifi();
 }
 
 void loop()
 {
+	static uint32_t lastStatusMs = 0;
+
+	if ( millis() - lastStatusMs >= STATUS_INTERVAL_MS )
+	{
+		lastStatusMs = millis();
+		drawWifiStatus( tft );
+	}
+
+	if ( updateTouchTest( tft ) )
+	{
+		drawStartScreen();
+	}
 }

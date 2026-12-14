@@ -2,9 +2,9 @@
 
 A PlatformIO project for using a PiTFT 3.5" touchscreen, made for the Raspberry Pi, with an Ayarafun Node32s (ESP32) board.
 
-**Status:** the application shows "Hello World" in the center of the display. The touchscreen is not used yet.
+**Status:** the application shows the chip model, CPU frequency, flash size, heap and PSRAM information on the display, with the WiFi name and signal strength in the top right corner. Touching the screen opens a touch test.
 
-<img src="documents/esp32_pitft35_hello_world.jpg" width="800" alt="Node32s on a breadboard, connected to the PiTFT 3.5-inch display, which shows Hello World">
+<img src="documents/chip_information_screen.jpg" width="800" alt="PiTFT 3.5-inch display showing the chip model, CPU frequency, flash size, heap and PSRAM information, with Touch screen to test in green at the bottom">
 
 ## Hardware
 
@@ -12,6 +12,10 @@ A PlatformIO project for using a PiTFT 3.5" touchscreen, made for the Raspberry 
 - PiTFT 3.5" touchscreen (HX8357D display driver, 320x480) with a 2x13 Raspberry Pi header
 - Jumper wires
 - USB cable for power and uploads
+
+<img src="documents/esp32_pitft35_hello_world.jpg" width="800" alt="Node32s on a breadboard, connected to the PiTFT 3.5-inch display, which shows Hello World">
+
+The photo shows the complete setup with an earlier version of the application, which displayed "Hello World".
 
 ## Wiring
 
@@ -71,7 +75,7 @@ The 5V, 3.3V and GND wires have the same colors as in the photo above. Find the 
 
 You need [PlatformIO](https://platformio.org/), either as the VS Code extension or the command line tool.
 
-Download or clone this repository, connect the board over USB and run:
+Download or clone this repository, set up the WiFi credentials (see below), connect the board over USB and run:
 
 ```sh
 pio run -t upload
@@ -79,10 +83,35 @@ pio run -t upload
 
 This builds the `node32s` environment from [platformio.ini](platformio.ini) and uploads it. If the upload cannot connect, hold the BOOT button while it starts. The required libraries are downloaded on the first build.
 
-The display then shows "Hello World" in white on black. To change the text, its size or the screen rotation, edit [src/main/main_const.h](src/main/main_const.h).
+The display then shows the chip information in white on black, read once at startup. The same lines are sent to the serial port at 115200 baud. To change the text size, spacing or screen rotation, edit [src/main/main_const.h](src/main/main_const.h). To change the lines, edit `printChipInfo()` in [src/system/chip_information.cpp](src/system/chip_information.cpp).
+
+### WiFi credentials
+
+Copy [src/wifi/wifi_credentials.example.h](src/wifi/wifi_credentials.example.h) to `src/wifi/wifi_credentials.h` and enter your network name and password in the copy. The build stops with an error if this file is missing.
+
+`wifi_credentials.h` is listed in [.gitignore](.gitignore), so git does not commit it. Do not enter real credentials in the example file. The compiled firmware also contains the credentials, so do not share it.
+
+The board connects at startup, after showing the chip information, and prints the result and its IP address on the serial port. It gives up after 15 seconds. The top right corner of the display shows the network name and a signal icon with one to four bars, updated every two seconds, or "No WiFi" and a crossed-out icon when there is no connection. The ESP32 supports 2.4 GHz networks only.
+
+## Touch test
+
+After startup, the bottom of the display shows "Touch screen to test", or "Touch not found" if the touch controller (STMPE610) does not answer. Touch the screen to open the test. It draws a dot where you touch and shows the screen position and the raw controller values. The "Clear" button erases the drawing and "Exit" returns to the chip information. The values are also sent to the serial port.
+
+<img src="documents/touch_test_screen.jpg" width="800" alt="Touch test on the display: screen position and raw values at the top left, Cal, Clear and Exit buttons at the top right, and a yellow dot at the touched position">
+
+### Calibration
+
+If the dots are not under your finger, calibrate the touchscreen:
+
+1. Press "Cal" in the touch test, or the BOOT button on the Node32s after startup.
+2. Touch and hold the center of each yellow cross until it turns green, then let go. There are five. A stylus is more accurate than a finger.
+3. The display shows "Calibration saved" and returns to the touch test.
+
+The calibration is stored on the board and is kept after a restart or a normal firmware upload. If a cross was missed, the display shows "Not accurate, try again" and the old calibration is kept. It is cancelled when a cross is not touched for 30 seconds.
 
 ## Troubleshooting
 
+- **"Touch not found":** check the RT_CS, MISO, MOSI and SCLK wires, and that the display has an STMPE610 touch controller.
 - **Dark screen:** check the 5V and GND wires. The backlight runs on 5V.
 - **Backlight on, but no text:** check the 3.3V, TFT_CS, TFT_DC, MOSI and SCLK wires, and that the display uses the HX8357D driver.
 - **Upside-down picture:** change `TFT_ROTATION` from 1 to 3 in [src/main/main_const.h](src/main/main_const.h).

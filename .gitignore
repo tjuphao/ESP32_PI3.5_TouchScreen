@@ -3,5 +3,10 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
-# Original photo: large, and contains the GPS location
+# Original photos: large, and contain the GPS location
 documents/esp32_Adafruit_PI_TFT3.5.jpg
+documents/ChipInformatioScreen.jpg
+documents/TouchScreen.jpg
+
+# WiFi credentials, never commit
+src/wifi/wifi_credentials.h

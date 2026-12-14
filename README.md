@@ -2,11 +2,17 @@
 
 A PlatformIO project for using a PiTFT 3.5" touchscreen, made for the Raspberry Pi, with an Ayarafun Node32s (ESP32) board.
 
-**Status:** the application shows the chip model, CPU frequency, flash size and use, heap and PSRAM information, the IP address, and the room temperature, humidity and light level on the display. The date and time are in the top left corner, and the WiFi name and signal strength in the top right corner. Touching the screen opens a touch test.
+**Status:** the application has three pages, made with [LVGL](https://lvgl.io/) 9.4. The buttons at the bottom change the page.
 
-<img src="documents/chip_information_screen.jpg" width="800" alt="PiTFT 3.5-inch display showing the chip model, CPU frequency, flash size, heap and PSRAM information, with Touch screen to test in green at the bottom">
+- **Dashboard:** time and date, WiFi status, network name (SSID), signal strength (RSSI) and IP address, and the room temperature, humidity and light level.
+- **World clock:** time, date and part of the day in Pittsburgh (local time), Madrid, Bangalore, Bangkok and Melbourne, with daylight saving time. A rising sun, full sun, setting sun or moon shows morning, afternoon, evening or night.
+- **Chip info:** software version, chip model and revision, CPU cores and frequency, flash size, speed and use, PSRAM, free and lowest free heap, MAC address, SDK version and uptime. The "Touch test" button opens a [touch test](#touch-test).
 
-The photo shows an earlier version, without the IP address, sensor values and clock.
+<img src="documents/dashboard_page.jpg" width="800" alt="Dashboard page: time and date, WiFi status with signal strength, and cards for temperature, humidity and light">
+
+<img src="documents/chip_info_page.jpg" width="800" alt="Chip info page: firmware version, chip, CPU, flash, PSRAM, heap, MAC address, SDK version and uptime, with a Touch test button">
+
+The network name and parts of the IP and MAC addresses are hidden in the photos. The photos were taken before the world clock page and the seconds were added.
 
 ## Hardware
 
@@ -61,7 +67,7 @@ The two sensors share one I2C bus, so each signal goes from one Node32s pin to b
 - The I2C addresses are 0x40 for the HTU21D and 0x23 for the BH1750. With ADDR on 3V3 the BH1750 uses 0x5C, which also works.
 - SDA and SCL need pull-up resistors to 3.3V. Most sensor boards have them. Bare sensor chips need about 4.7 kΩ on each line.
 
-The sensors are read every two seconds while the chip information is shown.
+The sensors are read every two seconds in the background, and the values are also sent to the serial port.
 
 ### Header pin numbers
 
@@ -109,7 +115,24 @@ pio run -t upload
 
 This builds the `node32s` environment from [platformio.ini](platformio.ini) and uploads it. If the upload cannot connect, hold the BOOT button while it starts. The required libraries are downloaded on the first build.
 
-The display then shows the chip information in white on black, read once at startup. The same lines are sent to the serial port at 115200 baud. To change the text size, spacing or screen rotation, edit [src/main/main_const.h](src/main/main_const.h). To change the lines, edit `printChipInfo()` in [src/system/chip_information.cpp](src/system/chip_information.cpp).
+The display then shows the dashboard. The chip information is also sent to the serial port at 115200 baud. The screen layout is made for landscape (480x320).
+
+### Code structure
+
+| Folder | Content |
+|--------|---------|
+| [src/main/](src/main/) | Startup, main loop, pins and settings |
+| [src/display/](src/display/) | Connects LVGL to the display and the touchscreen |
+| [src/gui/](src/gui/) | The pages and the timers that update them |
+| [src/sensor/](src/sensor/), [src/wifi/](src/wifi/) | Sensors, WiFi and clock, which run in the background so they do not stop the display |
+| [src/clock/](src/clock/) | Time zones and daylight saving time of the world clock |
+| [src/system/](src/system/) | Chip information and software version |
+| [src/touch/](src/touch/) | Touchscreen, calibration and touch test |
+| [include/lv_conf.h](include/lv_conf.h) | LVGL settings, such as fonts and widgets |
+
+### Software version
+
+The version is `year.month.day.X.Y`, for example `2026.12.13.0.1`. X starts at 0 and Y starts at 1. Set it in [src/system/version.h](src/system/version.h) for each release.
 
 ### WiFi credentials
 
@@ -117,19 +140,19 @@ Copy [src/wifi/wifi_credentials.example.h](src/wifi/wifi_credentials.example.h) 
 
 `wifi_credentials.h` is listed in [.gitignore](.gitignore), so git does not commit it. Do not enter real credentials in the example file. The compiled firmware also contains the credentials, so do not share it.
 
-The board connects at startup, after showing the chip information, and prints the result and its IP address on the serial port. It gives up after 15 seconds. The top right corner of the display shows the network name and a signal icon with one to four bars, updated every two seconds, or "No WiFi" and a crossed-out icon when there is no connection. The ESP32 supports 2.4 GHz networks only.
-
-The "IP Address" line shows the IP address, or "not connected".
+The board connects in the background at startup and prints the result and its IP address on the serial port. If the connection fails or is lost, it tries again. The signal icon has one to four bars, and is crossed out when there is no connection. The ESP32 supports 2.4 GHz networks only.
 
 ### Date and time
 
-Once connected, the board gets the time from the internet (NTP) and shows it in the top left corner. This needs internet access and outgoing UDP port 123. Until the time is known, the corner stays empty.
+Once connected, the board gets the time from the internet (NTP). This needs internet access and outgoing UDP port 123. Until the time is known, the pages show "--:--:--".
 
-The time zone is US Eastern. To change it, edit `TIME_ZONE` in [src/main/main_const.h](src/main/main_const.h).
+The time zone is US Eastern. To change it, edit `TIME_ZONE`, `LOCAL_CITY` and `LOCAL_COUNTRY` in [src/main/main_const.h](src/main/main_const.h).
+
+The other cities and their daylight saving rules are in [src/clock/world_clock.cpp](src/clock/world_clock.cpp). Morning starts at 5:00, afternoon at 12:00, evening at 17:00 and night at 21:00. These hours are set in the same file.
 
 ## Touch test
 
-After startup, the bottom of the display shows "Touch screen to test", or "Touch not found" if the touch controller (STMPE610) does not answer. Touch the screen to open the test. It draws a dot where you touch and shows the screen position and the raw controller values. The "Clear" button erases the drawing and "Exit" returns to the chip information. The values are also sent to the serial port.
+Press "Touch test" on the "Chip info" page. The test draws a dot where you touch and shows the screen position and the raw controller values. The "Clear" button erases the drawing and "Exit" returns to the pages. The values are also sent to the serial port.
 
 <img src="documents/touch_test_screen.jpg" width="800" alt="Touch test on the display: screen position and raw values at the top left, Cal, Clear and Exit buttons at the top right, and a yellow dot at the touched position">
 
@@ -145,8 +168,8 @@ The calibration is stored on the board and is kept after a restart or a normal f
 
 ## Troubleshooting
 
-- **"Touch not found":** check the RT_CS, MISO, MOSI and SCLK wires, and that the display has an STMPE610 touch controller.
-- **Temperature, humidity or light "not found":** check the 3.3V, GND, SDA and SCL wires of that sensor. The board keeps trying, so a restart is not needed.
+- **Touching does nothing:** press the BOOT button to calibrate. If the crosshairs do not appear, check the RT_CS, MISO, MOSI and SCLK wires, and that the display has an STMPE610 touch controller.
+- **Temperature, humidity or light "Not found":** check the 3.3V, GND, SDA and SCL wires of that sensor. The board keeps trying, so a restart is not needed.
 - **Dark screen:** check the 5V and GND wires. The backlight runs on 5V.
 - **Backlight on, but no text:** check the 3.3V, TFT_CS, TFT_DC, MOSI and SCLK wires, and that the display uses the HX8357D driver.
 - **Upside-down picture:** change `TFT_ROTATION` from 1 to 3 in [src/main/main_const.h](src/main/main_const.h).

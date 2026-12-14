@@ -7,6 +7,8 @@
 documents/esp32_Adafruit_PI_TFT3.5.jpg
 documents/ChipInformatioScreen.jpg
 documents/TouchScreen.jpg
+documents/MainScreen.jpg
+documents/systemScreen.jpg
 
 # WiFi credentials, never commit
 src/wifi/wifi_credentials.h

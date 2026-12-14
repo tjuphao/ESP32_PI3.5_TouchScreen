@@ -4,6 +4,7 @@
 /* 0.2      2026-12-13 tjuphao  Add touch calibration  */
 /* 0.3      2026-12-13 tjuphao  Add exit button        */
 /* 0.4      2026-12-13 tjuphao  Add isTouchTestOpen    */
+/* 0.5      2026-12-13 tjuphao  Open from LVGL page    */
 /*******************************************************/
 
 #include "touch_test.h"
@@ -27,6 +28,7 @@
 
 static bool touchFound = false;
 static bool isOpen = false;
+static bool isRequested = false;
 
 static void clearDrawing( Adafruit_HX8357 &tft )
 {
@@ -45,7 +47,7 @@ static void drawButton( Adafruit_HX8357 &tft, int16_t x, const char *label )
 
 static void openTestScreen( Adafruit_HX8357 &tft )
 {
-	tft.fillRect( 0, STATUS_BAR_HEIGHT, tft.width(), TOOLBAR_HEIGHT, HX8357_BLACK );
+	tft.fillScreen( HX8357_BLACK );
 	clearDrawing( tft );
 
 	drawButton( tft, tft.width() - 3 * BUTTON_WIDTH, "Cal" );
@@ -67,7 +69,7 @@ static void showCoordinates( Adafruit_HX8357 &tft, const TouchPoint &point )
 	Serial.printf( "Touch x=%d y=%d raw x=%u y=%u z=%u\n", point.x, point.y, point.rawX, point.rawY, point.rawZ );
 }
 
-void beginTouchTest()
+bool beginTouchTest()
 {
 	pinMode( CALIBRATE_BUTTON, INPUT_PULLUP );
 
@@ -78,16 +80,12 @@ void beginTouchTest()
 	}
 
 	Serial.println( touchFound ? "Touch controller found" : "Touch controller not found" );
+	return touchFound;
 }
 
-void drawTouchTestHint( Adafruit_HX8357 &tft )
+void requestTouchTest()
 {
-	const char *message = touchFound ? "Touch screen to test" : "Touch not found";
-
-	tft.setTextSize( 2 );
-	tft.setTextColor( touchFound ? HX8357_GREEN : HX8357_RED );
-	tft.setCursor( INFO_MARGIN, tft.height() - 24 );
-	tft.print( message );
+	isRequested = true;
 }
 
 bool isTouchTestOpen()
@@ -108,9 +106,24 @@ bool updateTouchTest( Adafruit_HX8357 &tft )
 	// The button also works when the touch position is too far off to use the screen
 	if ( digitalRead( CALIBRATE_BUTTON ) == LOW )
 	{
+		tft.fillScreen( HX8357_BLACK );
 		runTouchCalibration( tft );
 		openTestScreen( tft );
 		isOpen = true;
+		return false;
+	}
+
+	if ( isRequested )
+	{
+		isRequested = false;
+		isOpen = true;
+		openTestScreen( tft );
+		return false;
+	}
+
+	// While the test is closed, the touchscreen is used by LVGL
+	if ( !isOpen )
+	{
 		return false;
 	}
 
@@ -123,15 +136,6 @@ bool updateTouchTest( Adafruit_HX8357 &tft )
 	const uint32_t nowMs = millis();
 	const bool isNewTouch = ( nowMs - lastTouchMs >= TOUCH_RELEASE_TIME_MS );
 	lastTouchMs = nowMs;
-
-	if ( !isOpen )
-	{
-		isOpen = true;
-		openTestScreen( tft );
-		// Otherwise the same touch could press a button
-		waitForTouchRelease( HOLD_TIMEOUT_MS );
-		return false;
-	}
 
 	if ( isNewTouch || nowMs - lastTextMs >= TEXT_INTERVAL_MS )
 	{
@@ -147,7 +151,7 @@ bool updateTouchTest( Adafruit_HX8357 &tft )
 	{
 		if ( point.x >= tft.width() - BUTTON_WIDTH )
 		{
-			// Otherwise the same touch would open the test again
+			// Otherwise the same touch could press a button on the page
 			waitForTouchRelease( HOLD_TIMEOUT_MS );
 			isOpen = false;
 			return true;

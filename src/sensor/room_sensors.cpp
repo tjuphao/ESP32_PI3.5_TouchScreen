@@ -1,6 +1,7 @@
 /*******************************************************/
 /* Revision Date       Author   Description            */
 /* 0.1      2026-12-13 tjuphao  Initial implementation */
+/* 0.2      2026-12-13 tjuphao  Read in background     */
 /*******************************************************/
 
 #include "room_sensors.h"
@@ -16,10 +17,18 @@
 #define BH1750_ADDRESS_LOW   0x23  // ADDR pin low or not connected
 #define BH1750_ADDRESS_HIGH  0x5C  // ADDR pin high
 
+#define SENSOR_TASK_STACK_SIZE  4096
+#define SENSOR_TASK_PRIORITY    1
+#define SENSOR_TASK_CORE        0  // The display uses core 1
+
 static Adafruit_HTU21DF climateSensor;
 static BH1750 lightSensor;
 static bool climateReady = false;
 static bool lightReady = false;
+
+// Written by the sensor task, read by the display
+static RoomReadings newestReadings = {};
+static portMUX_TYPE readingsLock = portMUX_INITIALIZER_UNLOCKED;
 
 static bool answers( uint8_t address )
 {
@@ -70,42 +79,58 @@ static bool readLight( float &lux )
 	return lightReady;
 }
 
-// Shows one line. The padding and the black background overwrite the previous value.
-static void drawValue( Adafruit_HX8357 &tft, int16_t y, const char *label, const char *value )
-{
-	tft.setTextSize( INFO_TEXT_SIZE );
-	tft.setTextColor( HX8357_WHITE, HX8357_BLACK );
-	tft.setCursor( INFO_MARGIN, y );
-	tft.printf( "%-12s: %-18s", label, value );
-}
-
 void beginRoomSensors()
 {
 	Wire.begin( SENSOR_SDA, SENSOR_SCL );
 }
 
-void drawRoomSensors( Adafruit_HX8357 &tft, int16_t y )
+static void runSensorTask( void * )
 {
-	char temperatureText[20] = "not found";
-	char humidityText[20] = "not found";
-	char lightText[20] = "not found";
-	float celsius = 0;
-	float humidity = 0;
-	float lux = 0;
-
-	if ( readClimate( celsius, humidity ) )
+	for ( ;; )
 	{
-		snprintf( temperatureText, sizeof( temperatureText ), "%.1f C / %.1f F", celsius, celsius * 1.8f + 32.0f );
-		snprintf( humidityText, sizeof( humidityText ), "%.1f %%", humidity );
+		RoomReadings readings = {};
+		readings.climateFound = readClimate( readings.celsius, readings.humidity );
+		readings.lightFound = readLight( readings.lux );
+		readings.isMeasured = true;
+
+		portENTER_CRITICAL( &readingsLock );
+		newestReadings = readings;
+		portEXIT_CRITICAL( &readingsLock );
+
+		if ( readings.climateFound )
+		{
+			Serial.printf( "Temperature %.1f C, humidity %.1f %%\n", readings.celsius, readings.humidity );
+		}
+		else
+		{
+			Serial.println( "Temperature and humidity sensor not found" );
+		}
+		if ( readings.lightFound )
+		{
+			Serial.printf( "Light %.0f lux\n", readings.lux );
+		}
+		else
+		{
+			Serial.println( "Light sensor not found" );
+		}
+
+		delay( SENSOR_INTERVAL_MS );
 	}
-	if ( readLight( lux ) )
+}
+
+void startRoomSensorTask()
+{
+	if ( xTaskCreatePinnedToCore( runSensorTask, "room_sensors", SENSOR_TASK_STACK_SIZE, NULL,
+		SENSOR_TASK_PRIORITY, NULL, SENSOR_TASK_CORE ) != pdPASS )
 	{
-		snprintf( lightText, sizeof( lightText ), "%.0f lux", lux );
+		Serial.println( "Sensor task could not be started" );
 	}
+}
 
-	drawValue( tft, y, "Temperature", temperatureText );
-	drawValue( tft, y + INFO_LINE_HEIGHT, "Humidity", humidityText );
-	drawValue( tft, y + 2 * INFO_LINE_HEIGHT, "Light", lightText );
-
-	Serial.printf( "Temperature %s, humidity %s, light %s\n", temperatureText, humidityText, lightText );
+RoomReadings getRoomReadings()
+{
+	portENTER_CRITICAL( &readingsLock );
+	const RoomReadings readings = newestReadings;
+	portEXIT_CRITICAL( &readingsLock );
+	return readings;
 }

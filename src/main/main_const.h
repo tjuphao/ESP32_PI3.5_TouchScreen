@@ -7,6 +7,9 @@
 /* 0.5      2026-12-13 tjuphao  Add calibration button */
 /* 0.6      2026-12-13 tjuphao  Add clock settings     */
 /* 0.7      2026-12-13 tjuphao  Add I2C sensors        */
+/* 0.8      2026-12-13 tjuphao  Settings for LVGL      */
+/* 0.9      2026-12-13 tjuphao  Add world clock        */
+/* 0.10     2026-12-13 tjuphao  Show seconds           */
 /*******************************************************/
 
 #ifndef MAIN_CONST_H
@@ -57,28 +60,26 @@ Header pin  Signal             Node32s
 
 #define SERIAL_SPEED  115200
 
-// Status bar at the top with the WiFi name and signal. Sizes are in pixels.
-#define STATUS_BAR_HEIGHT   28
-#define STATUS_MARGIN       8
-#define STATUS_TEXT_SIZE    2
-#define STATUS_INTERVAL_MS  2000
+// Free space at the top of the touch test and calibration screens in pixels
+#define STATUS_BAR_HEIGHT  28
 
-// Clock at the left of the status bar, set over the internet (NTP).
-// The time zone is a POSIX TZ string. This one is US Eastern with daylight saving time.
+// Time between sensor readings
+#define SENSOR_INTERVAL_MS  2000
+
+// Clock, set over the internet (NTP).
+// The local time zone is a POSIX TZ string. This one is US Eastern with daylight saving time.
+// The other cities are in clock/world_clock.cpp.
+#define LOCAL_CITY     "Pittsburgh"
+#define LOCAL_COUNTRY  "USA"
 #define TIME_ZONE     "EST5EDT,M3.2.0,M11.1.0"
 #define NTP_SERVER_1  "pool.ntp.org"
 #define NTP_SERVER_2  "time.nist.gov"
-#define CLOCK_FORMAT  "%Y-%m-%d %H:%M"
-#define CLOCK_CHARS   16  // Length of the text made by CLOCK_FORMAT
+#define TIME_FORMAT   "%H:%M:%S"
+#define DATE_FORMAT   "%A %Y-%m-%d"
+#define SHORT_DATE_FORMAT  "%a %m-%d"
 
 // Size of the bitmaps in wifi/signal_icon.h
 #define SIGNAL_ICON_WIDTH   18
 #define SIGNAL_ICON_HEIGHT  18
-
-// Chip information screen, below the status bar. Margin and line gap are in pixels.
-#define INFO_TEXT_SIZE  2
-#define INFO_MARGIN     16
-#define INFO_LINE_GAP   8
-#define INFO_LINE_HEIGHT  ( 8 * INFO_TEXT_SIZE + INFO_LINE_GAP )
 
 #endif // MAIN_CONST_H

@@ -2,20 +2,22 @@
 /* Revision Date       Author   Description            */
 /* 0.1      2026-12-13 tjuphao  Initial implementation */
 /* 0.2      2026-12-13 tjuphao  Show IP address        */
+/* 0.3      2026-12-13 tjuphao  Move drawing to LVGL   */
 /*******************************************************/
 
 #ifndef WIFI_STATUS_H
 #define WIFI_STATUS_H
 
-#include <Adafruit_HX8357.h>
+struct WifiInfo
+{
+	bool connected;
+	int rssi;            // Signal strength in dBm
+	int bars;            // 1 to 4, or 0 when not connected
+	char ssid[33];       // Network name
+	char ipAddress[16];
+};
 
-// Shows the network name and a signal icon in the top right corner.
-// Draws only when something changed, so it can be called repeatedly.
-// Set forceRedraw after the screen was cleared.
-void drawWifiStatus( Adafruit_HX8357 &tft, bool forceRedraw = false );
-
-// Shows the IP address on the start screen, at the y position given.
-// Draws only when something changed. Set forceRedraw after the screen was cleared.
-void drawIpAddress( Adafruit_HX8357 &tft, int16_t y, bool forceRedraw = false );
+// Reads the current state of the WiFi connection.
+void readWifiInfo( WifiInfo &info );
 
 #endif // WIFI_STATUS_H

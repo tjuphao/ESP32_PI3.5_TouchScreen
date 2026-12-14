@@ -1,6 +1,10 @@
 /*******************************************************/
 /* Revision Date       Author   Description            */
 /* 0.1      2026-12-13 tjuphao  Initial implementation */
+/* 0.2      2026-12-13 tjuphao  Show chip information  */
+/* 0.3      2026-12-13 tjuphao  Add WiFi status bar    */
+/* 0.4      2026-12-13 tjuphao  Add touch calibration  */
+/* 0.5      2026-12-13 tjuphao  Add calibration button */
 /*******************************************************/
 
 #ifndef MAIN_CONST_H
@@ -34,9 +38,31 @@ Header pin  Signal             Node32s
 // 1 and 3 are landscape (480x320), 0 and 2 are portrait (320x480)
 #define TFT_ROTATION  1
 
+// Touch calibration: raw values at the edges of the screen in portrait (rotation 0).
+// Used only until a calibration is saved on the board with the touch test.
+#define TOUCH_RAW_LEFT    242
+#define TOUCH_RAW_RIGHT   3824
+#define TOUCH_RAW_TOP     3629
+#define TOUCH_RAW_BOTTOM  193
+
+// The BOOT button starts the touch calibration
+#define CALIBRATE_BUTTON  0
+
 #define SERIAL_SPEED  115200
 
-#define HELLO_TEXT       "Hello World"
-#define HELLO_TEXT_SIZE  6
+// Status bar at the top with the WiFi name and signal. Sizes are in pixels.
+#define STATUS_BAR_HEIGHT   28
+#define STATUS_MARGIN       8
+#define STATUS_TEXT_SIZE    2
+#define STATUS_INTERVAL_MS  2000
+
+// Size of the bitmaps in wifi/signal_icon.h
+#define SIGNAL_ICON_WIDTH   18
+#define SIGNAL_ICON_HEIGHT  18
+
+// Chip information screen, below the status bar. Margin and line gap are in pixels.
+#define INFO_TEXT_SIZE  2
+#define INFO_MARGIN     16
+#define INFO_LINE_GAP   14
 
 #endif // MAIN_CONST_H

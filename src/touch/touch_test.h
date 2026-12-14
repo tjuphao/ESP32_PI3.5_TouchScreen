@@ -2,6 +2,7 @@
 /* Revision Date       Author   Description            */
 /* 0.1      2026-12-13 tjuphao  Initial implementation */
 /* 0.2      2026-12-13 tjuphao  Add exit button        */
+/* 0.3      2026-12-13 tjuphao  Add isTouchTestOpen    */
 /*******************************************************/
 
 #ifndef TOUCH_TEST_H
@@ -19,5 +20,8 @@ void drawTouchTestHint( Adafruit_HX8357 &tft );
 // The first touch opens the test screen. Call this in loop().
 // Returns true when the test was closed and the screen must be drawn again.
 bool updateTouchTest( Adafruit_HX8357 &tft );
+
+// Returns true while the touch test covers the start screen.
+bool isTouchTestOpen();
 
 #endif // TOUCH_TEST_H

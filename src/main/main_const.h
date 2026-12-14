@@ -5,6 +5,8 @@
 /* 0.3      2026-12-13 tjuphao  Add WiFi status bar    */
 /* 0.4      2026-12-13 tjuphao  Add touch calibration  */
 /* 0.5      2026-12-13 tjuphao  Add calibration button */
+/* 0.6      2026-12-13 tjuphao  Add clock settings     */
+/* 0.7      2026-12-13 tjuphao  Add I2C sensors        */
 /*******************************************************/
 
 #ifndef MAIN_CONST_H
@@ -32,6 +34,11 @@ Header pin  Signal             Node32s
 #define TFT_RST    -1  // Not wired, the display is reset by a command
 #define TOUCH_CS   21
 
+// I2C bus for the BH1750 light sensor and the HTU21D temperature and humidity sensor.
+// The default data pin, GPIO 21, is used by TOUCH_CS.
+#define SENSOR_SDA  27
+#define SENSOR_SCL  22
+
 // Lower this if the picture is distorted, for example with long wires
 #define TFT_SPI_SPEED_HZ  20000000
 
@@ -56,6 +63,14 @@ Header pin  Signal             Node32s
 #define STATUS_TEXT_SIZE    2
 #define STATUS_INTERVAL_MS  2000
 
+// Clock at the left of the status bar, set over the internet (NTP).
+// The time zone is a POSIX TZ string. This one is US Eastern with daylight saving time.
+#define TIME_ZONE     "EST5EDT,M3.2.0,M11.1.0"
+#define NTP_SERVER_1  "pool.ntp.org"
+#define NTP_SERVER_2  "time.nist.gov"
+#define CLOCK_FORMAT  "%Y-%m-%d %H:%M"
+#define CLOCK_CHARS   16  // Length of the text made by CLOCK_FORMAT
+
 // Size of the bitmaps in wifi/signal_icon.h
 #define SIGNAL_ICON_WIDTH   18
 #define SIGNAL_ICON_HEIGHT  18
@@ -63,6 +78,7 @@ Header pin  Signal             Node32s
 // Chip information screen, below the status bar. Margin and line gap are in pixels.
 #define INFO_TEXT_SIZE  2
 #define INFO_MARGIN     16
-#define INFO_LINE_GAP   14
+#define INFO_LINE_GAP   8
+#define INFO_LINE_HEIGHT  ( 8 * INFO_TEXT_SIZE + INFO_LINE_GAP )
 
 #endif // MAIN_CONST_H

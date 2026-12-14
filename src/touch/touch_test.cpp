@@ -3,6 +3,7 @@
 /* 0.1      2026-12-13 tjuphao  Initial implementation */
 /* 0.2      2026-12-13 tjuphao  Add touch calibration  */
 /* 0.3      2026-12-13 tjuphao  Add exit button        */
+/* 0.4      2026-12-13 tjuphao  Add isTouchTestOpen    */
 /*******************************************************/
 
 #include "touch_test.h"
@@ -25,6 +26,7 @@
 #define HOLD_TIMEOUT_MS   5000 // Longest wait for the finger to be lifted
 
 static bool touchFound = false;
+static bool isOpen = false;
 
 static void clearDrawing( Adafruit_HX8357 &tft )
 {
@@ -88,9 +90,13 @@ void drawTouchTestHint( Adafruit_HX8357 &tft )
 	tft.print( message );
 }
 
+bool isTouchTestOpen()
+{
+	return isOpen;
+}
+
 bool updateTouchTest( Adafruit_HX8357 &tft )
 {
-	static bool isOpen = false;
 	static uint32_t lastTouchMs = 0;
 	static uint32_t lastTextMs = 0;
 

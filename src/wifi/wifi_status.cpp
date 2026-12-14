@@ -1,6 +1,7 @@
 /*******************************************************/
 /* Revision Date       Author   Description            */
 /* 0.1      2026-12-13 tjuphao  Initial implementation */
+/* 0.2      2026-12-13 tjuphao  Show IP address        */
 /*******************************************************/
 
 #include "wifi_status.h"
@@ -75,14 +76,15 @@ void drawWifiStatus( Adafruit_HX8357 &tft, bool forceRedraw )
 	const int16_t textRight = iconX - ICON_TEXT_GAP;
 	const int16_t charWidth = FONT_WIDTH * STATUS_TEXT_SIZE;
 
-	// Shorten names that are too long for the screen
-	const unsigned int maxChars = ( textRight - STATUS_MARGIN ) / charWidth;
+	// Shorten names that would reach the clock on the left
+	const int16_t textLeft = STATUS_MARGIN + ( CLOCK_CHARS + 1 ) * charWidth;
+	const unsigned int maxChars = ( textRight - textLeft ) / charWidth;
 	if ( name.length() > maxChars )
 	{
 		name = name.substring( 0, maxChars - 3 ) + "...";
 	}
 
-	tft.fillRect( 0, 0, tft.width(), STATUS_BAR_HEIGHT, HX8357_BLACK );
+	tft.fillRect( textLeft, 0, tft.width() - textLeft, STATUS_BAR_HEIGHT, HX8357_BLACK );
 
 	tft.setTextSize( STATUS_TEXT_SIZE );
 	tft.setTextColor( HX8357_WHITE );
@@ -91,4 +93,24 @@ void drawWifiStatus( Adafruit_HX8357 &tft, bool forceRedraw )
 	tft.print( name );
 
 	drawSignalIcon( tft, iconX, iconY, bars );
+}
+
+void drawIpAddress( Adafruit_HX8357 &tft, int16_t y, bool forceRedraw )
+{
+	static String lastAddress;
+
+	const bool connected = ( WiFi.status() == WL_CONNECTED );
+	const String address = connected ? WiFi.localIP().toString() : String( "not connected" );
+
+	if ( !forceRedraw && address == lastAddress )
+	{
+		return;
+	}
+	lastAddress = address;
+
+	// The padding and the black text background overwrite a longer previous address
+	tft.setTextSize( INFO_TEXT_SIZE );
+	tft.setTextColor( HX8357_WHITE, HX8357_BLACK );
+	tft.setCursor( INFO_MARGIN, y );
+	tft.printf( "IP Address  : %-15s", address.c_str() );
 }

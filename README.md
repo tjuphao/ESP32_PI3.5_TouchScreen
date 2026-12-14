@@ -2,20 +2,24 @@
 
 A PlatformIO project for using a PiTFT 3.5" touchscreen, made for the Raspberry Pi, with an Ayarafun Node32s (ESP32) board.
 
-**Status:** the application shows the chip model, CPU frequency, flash size, heap and PSRAM information on the display, with the WiFi name and signal strength in the top right corner. Touching the screen opens a touch test.
+**Status:** the application shows the chip model, CPU frequency, flash size and use, heap and PSRAM information, the IP address, and the room temperature, humidity and light level on the display. The date and time are in the top left corner, and the WiFi name and signal strength in the top right corner. Touching the screen opens a touch test.
 
 <img src="documents/chip_information_screen.jpg" width="800" alt="PiTFT 3.5-inch display showing the chip model, CPU frequency, flash size, heap and PSRAM information, with Touch screen to test in green at the bottom">
+
+The photo shows an earlier version, without the IP address, sensor values and clock.
 
 ## Hardware
 
 - Ayarafun Node32s (ESP32) board
 - PiTFT 3.5" touchscreen (HX8357D display driver, 320x480) with a 2x13 Raspberry Pi header
+- HTU21D temperature and humidity sensor (SparkFun)
+- BH1750 light sensor
 - Jumper wires
 - USB cable for power and uploads
 
 <img src="documents/esp32_pitft35_hello_world.jpg" width="800" alt="Node32s on a breadboard, connected to the PiTFT 3.5-inch display, which shows Hello World">
 
-The photo shows the complete setup with an earlier version of the application, which displayed "Hello World".
+The photo shows the display wiring, before the sensors were added, with an earlier version of the application that displayed "Hello World".
 
 ## Wiring
 
@@ -36,6 +40,28 @@ The display and the touch controller share one SPI bus. Each has its own chip se
 Disconnect the power while wiring. Do not swap the 3.3V and 5V wires: the ESP32 and the PiTFT logic work at 3.3V.
 
 The same pins are set in [src/main/main_const.h](src/main/main_const.h).
+
+### Sensors
+
+The two sensors share one I2C bus, so each signal goes from one Node32s pin to both sensors.
+
+| Signal | HTU21D pin | BH1750 pin | Node32s pin | Label on Node32s |
+|--------|------------|------------|-------------|------------------|
+| 3.3V | VCC | VCC | 3V3 | 3V3 |
+| GND | GND | GND | GND | GND |
+| I2C data | SDA | SDA | GPIO 27 | IO27 |
+| I2C clock | SCL | SCL | GPIO 22 | IO22 / SCL |
+| I2C address | - | ADDR | GND, or not connected | GND |
+
+![Wiring diagram: the 3.3V, GND, SDA and SCL pins of the HTU21D and BH1750 connected to the 3V3, GND, IO27 and IO22 pins of the Node32s](documents/sensor_wiring_diagram.svg)
+
+- The 3V3 and GND pins are shared with the PiTFT. Use the power rails of a breadboard to connect everything.
+- Connect the sensors to 3.3V, not 5V.
+- GPIO 22 on the Node32s is not the same as pin 22 on the PiTFT header, which is TFT_DC.
+- The I2C addresses are 0x40 for the HTU21D and 0x23 for the BH1750. With ADDR on 3V3 the BH1750 uses 0x5C, which also works.
+- SDA and SCL need pull-up resistors to 3.3V. Most sensor boards have them. Bare sensor chips need about 4.7 kΩ on each line.
+
+The sensors are read every two seconds while the chip information is shown.
 
 ### Header pin numbers
 
@@ -59,7 +85,7 @@ The pins are numbered in pairs, as on the Raspberry Pi: odd numbers in one row a
 
 ● pins are in the wiring table, ○ pins are not used. One 5V pin and one GND pin are enough.
 
-### Wiring diagram
+### Display wiring diagram
 
 ![Wiring diagram: each PiTFT header pin from the wiring table connected to its Node32s pin](documents/wiring_diagram.svg)
 
@@ -69,7 +95,7 @@ The 5V, 3.3V and GND wires have the same colors as in the photo above. Find the 
 
 - GPIO 18, 19 and 23 are the ESP32's default VSPI pins, so the standard Arduino `SPI` object works without changes.
 - GPIO 16, 17 and 21 are general-purpose pins. They avoid the boot strapping pins (GPIO 0, 2, 5, 12 and 15), which can stop the board from starting if something pulls them to the wrong level.
-- GPIO 21 is also the default I2C data pin (SDA). To add an I2C device, choose another data pin in `Wire.begin()`.
+- GPIO 21 is also the default I2C data pin (SDA). Because the touch controller uses it, the sensors use GPIO 27 for SDA.
 
 ## Getting started
 
@@ -93,6 +119,14 @@ Copy [src/wifi/wifi_credentials.example.h](src/wifi/wifi_credentials.example.h) 
 
 The board connects at startup, after showing the chip information, and prints the result and its IP address on the serial port. It gives up after 15 seconds. The top right corner of the display shows the network name and a signal icon with one to four bars, updated every two seconds, or "No WiFi" and a crossed-out icon when there is no connection. The ESP32 supports 2.4 GHz networks only.
 
+The "IP Address" line shows the IP address, or "not connected".
+
+### Date and time
+
+Once connected, the board gets the time from the internet (NTP) and shows it in the top left corner. This needs internet access and outgoing UDP port 123. Until the time is known, the corner stays empty.
+
+The time zone is US Eastern. To change it, edit `TIME_ZONE` in [src/main/main_const.h](src/main/main_const.h).
+
 ## Touch test
 
 After startup, the bottom of the display shows "Touch screen to test", or "Touch not found" if the touch controller (STMPE610) does not answer. Touch the screen to open the test. It draws a dot where you touch and shows the screen position and the raw controller values. The "Clear" button erases the drawing and "Exit" returns to the chip information. The values are also sent to the serial port.
@@ -112,6 +146,7 @@ The calibration is stored on the board and is kept after a restart or a normal f
 ## Troubleshooting
 
 - **"Touch not found":** check the RT_CS, MISO, MOSI and SCLK wires, and that the display has an STMPE610 touch controller.
+- **Temperature, humidity or light "not found":** check the 3.3V, GND, SDA and SCL wires of that sensor. The board keeps trying, so a restart is not needed.
 - **Dark screen:** check the 5V and GND wires. The backlight runs on 5V.
 - **Backlight on, but no text:** check the 3.3V, TFT_CS, TFT_DC, MOSI and SCLK wires, and that the display uses the HX8357D driver.
 - **Upside-down picture:** change `TFT_ROTATION` from 1 to 3 in [src/main/main_const.h](src/main/main_const.h).
